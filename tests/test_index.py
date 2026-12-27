@@ -139,3 +139,16 @@ def test_pandas_differential():
             opts = dict(direction=d, allow_exact_matches=a, tolerance=4)
             expected = pd.merge_asof(l, r, on="t", by="g", **opts).rid.fillna(-1)
             np.testing.assert_array_equal(idx.query(l.g, l.t, **opts), expected)
+
+def test_int64_min_vs_nat():
+    raw = np.array([LO, 7], dtype=np.int64)
+    times = raw.view("datetime64[ms]")
+    groups = [1, 1]
+
+    int_idx = Index(groups, raw)
+    assert len(int_idx) == 2
+    assert int_idx.query(groups, raw).tolist() == [0, 1]
+
+    dt_idx = Index(groups, times)
+    assert len(dt_idx) == 1
+    assert dt_idx.query(groups, times).tolist() == [-1, 1]
