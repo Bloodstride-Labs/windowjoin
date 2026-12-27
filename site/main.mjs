@@ -28,7 +28,7 @@ async function playground(){
       $("dataset").textContent="Could not load the large example. The 12-event example is still available."
     }
   }
-  function render(){
+  function render(focusTick){
     const g = +$("group").value, q = +$("time").value, d = +$("direction").value
     const events=sample.stations[g]
     const row = sample.find(g,q,d,$("exact").checked,+$("tol").value)
@@ -51,9 +51,14 @@ async function playground(){
       point.title = "Set probe to "+t+" · rows "+ids.join(", ")
       point.style.left = t+"%"
       if (ids.includes(row)) point.className = "hit"
-      point.onclick = ()=>{$("time").value = t;render()}
+      point.dataset.tick = t
+      point.onclick = ()=>{$("time").value = t;render(t)}
       $("track").append(point)
     })
+    if (focusTick !== undefined) {
+      const chosen=[...$("track").children].find(point=>point.dataset.tick===String(focusTick))
+      chosen?.focus({preventScroll:true})
+    }
     $("track").style.setProperty("--tick",q+"%")
     $("explain").textContent = (row<0 ? "No eligible event in this window." : "Distance of "+Math.abs(hit.t-q)+" "+(Math.abs(hit.t-q)===1?"tick.":"ticks.")) +
       (sample===large && hit ? " The original row belongs to round "+(Math.floor(row/65536)+1)+" of 8." : d===2 ? " Equal distances favor the earlier event." : d===0 ? " Backward picks the last duplicate." : " Forward picks the first duplicate.")
