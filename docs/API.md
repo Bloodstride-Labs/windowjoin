@@ -13,6 +13,17 @@ index = Index(group, ticks)
 rows = index.query([7, 7, 3, 8], [20, 30, 5, 100], direction="nearest")
 assert rows.tolist() == [4, 4, 1, -1]
 print(values[rows[rows >= 0]])  # c, c, x
+
+# One payload value per probe, keeping misses as a placeholder:
+def gather(values, rows):
+    result = np.full(len(rows), None, dtype=object)
+    matched = rows >= 0
+    result[matched] = values[rows[matched]]
+    return result
+
+assert gather(values, rows).tolist() == ["c", "c", "x", None]
+misses = index.query([99, 99], [10, 20])
+assert gather(values, misses).tolist() == [None, None]
 ```
 
 **Always mask misses before NumPy indexing.** NumPy interprets `-1` as the last row.
