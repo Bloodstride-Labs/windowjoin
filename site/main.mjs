@@ -63,7 +63,7 @@ async function playground(){
     $("explain").textContent = (row<0 ? "No eligible event in this window." : "Distance of "+Math.abs(hit.t-q)+" "+(Math.abs(hit.t-q)===1?"tick.":"ticks.")) +
       (sample===large && hit ? " The original row belongs to round "+(Math.floor(row/65536)+1)+" of 8." : d===2 ? " Equal distances favor the earlier event." : d===0 ? " Backward picks the last duplicate." : " Forward picks the first duplicate.")
   }
-  for(const id of ["group","time","direction","exact","tol"]) $(id).oninput=render
+  for(const id of ["group","time","direction","exact","tol"]) $(id).oninput=()=>render()
   render()
 }
 playground().catch(()=>{$("answer").textContent="Unable to load WebAssembly"})
