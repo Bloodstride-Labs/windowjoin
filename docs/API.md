@@ -85,6 +85,34 @@ valid Arrow timestamp column is a real value. Distances use unsigned 64-bit
 arithmetic after signed ordering, including the distance 2⁶⁴−1 between the
 two signed extremes. The kernel never forms probe plus or minus tolerance.
 
+### Two stations, millisecond timestamps
+
+Find the latest reading from the **same station** no more than 5 ms before
+each probe. Both time columns are `datetime64[ms]`, so `tolerance=5` means
+five milliseconds, including a reading exactly that far away.
+
+```python
+import numpy as np
+from windowjoin import Index
+
+start = np.datetime64("2026-01-01T09:00:00", "ms")
+# Original rows: station 2 at +4 ms, station 1 at +0 ms, station 2 at +8 ms.
+reading_times = start + np.array([4, 0, 8], dtype="timedelta64[ms]")
+index = Index([2, 1, 2], reading_times)
+
+probe_stations = [2, 1, 1, 1]
+probe_times = start + np.array([8, 5, "NaT", 6], dtype="timedelta64[ms]")
+rows = index.query(probe_stations, probe_times, direction="backward", tolerance=5)
+assert rows.tolist() == [2, 1, -1, -1]
+
+# Without the age limit the last probe finds station 1's row, but NaT still misses.
+assert index.query(probe_stations, probe_times).tolist() == [2, 1, -1, 1]
+```
+
+The first match is exact; the second is 5 ms old. The third probe has no
+timestamp. The fourth has a timestamp, but its station's reading is 6 ms old;
+the newer reading from station 2 is not eligible.
+
 ## Nulls, Arrow and streams
 
 Use masked integer arrays, NumPy NaT or typed Arrow nulls. A missing key in
