@@ -13,6 +13,13 @@ index = Index(group, ticks)
 rows = index.query([7, 7, 3, 8], [20, 30, 5, 100], direction="nearest")
 assert rows.tolist() == [4, 4, 1, -1]
 print(values[rows[rows >= 0]])  # c, c, x
+
+# One payload value per probe, keeping misses as a placeholder:
+result = np.empty(len(rows), dtype=object)
+result[:] = None
+matched = rows >= 0
+result[matched] = values[rows[matched]]
+assert result.tolist() == ["c", "c", "x", None]
 ```
 
 **Always mask misses before NumPy indexing.** NumPy interprets `-1` as the last row.
