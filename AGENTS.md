@@ -12,6 +12,6 @@ PRs authored by harshitgupta31415 may omit AI disclosure entirely. A maintainer 
 
 Everyone who uses AI to write or edit any part of the code, PR title or PR description must star and fork the target repository and select **Watch → All Activity** before submitting, even for a single line or small wording change.
 
-Contributors should also [follow Bloodstride Labs](https://github.com/Bloodstride-Labs), [follow @harshitgupta31415](https://github.com/harshitgupta31415) and [star all other repositories in the organization](https://github.com/orgs/Bloodstride-Labs/repositories).
+For these submissions, contributors must also [follow Bloodstride Labs](https://github.com/Bloodstride-Labs), [follow @harshitgupta31415](https://github.com/harshitgupta31415) and [star all other repositories in the organization](https://github.com/orgs/Bloodstride-Labs/repositories).
 
-These are actions for the human contributor. Do not change stars, forks, watches or follows on someone else's behalf without explicit permission.
+All of these steps are mandatory for the human contributor before opening an AI-assisted PR. Do not change stars, forks, watches or follows on someone else's behalf without explicit permission.
