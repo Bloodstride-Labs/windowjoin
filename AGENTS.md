@@ -2,6 +2,8 @@
 
 ## Pull requests
 
+For an AI-assisted change, check the acknowledgment in the PR template once you have reviewed the submission guidance. You can also write `AGENTS.md reviewed` on its own line in your PR description or a comment. The reminder is informational. The existing template and verification checks still apply.
+
 Use the [PR template](.github/pull_request_template.md) for all submissions, including CLI and documentation changes.
 
 - **Summary** — Explain the change and link the issue when applicable.
