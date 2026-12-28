@@ -214,3 +214,26 @@ def test_bracket_arrow():
     assert parts[0][1].column(3).to_pylist() == [0, None]
     with pytest.raises(ValueError):
         list(idx.bracket_batches([probe], "g", "t", names=("t", "next")))
+
+def test_interval_index():
+    from windowjoin import IntervalIndex
+    ends = np.array([25, 7, 20, 99], dtype=np.int64)
+    idx = IntervalIndex([1, 1, 1, 2], [20, 0, 10, 0], ends)
+    ends[:] = 0
+    assert idx.query([1]*8, [-1, 0, 6, 7, 10, 19, 20, 25]).tolist() == [-1,1,1,-1,2,2,0,-1]
+    assert idx.query([2, 3], [24,24]).tolist() == [3,-1]
+    for starts, stops in [([2,1],[5,3]), ([1,1],[7,9]), ([3,4],[3,5])]:
+        with pytest.raises(ValueError):
+            IntervalIndex([1,1], starts, stops)
+    edge = IntervalIndex([2], [LO], [HI])
+    assert edge.query([2,2],[LO,HI]).tolist() == [0,-1]
+
+
+def test_arrow_interval_missing():
+    from windowjoin import IntervalIndex
+    pa = pytest.importorskip("pyarrow")
+    ticks = lambda a: pa.array(a, type=pa.timestamp("ms", tz="UTC"))
+    idx = IntervalIndex([1], ticks([0]), ticks([10]))
+    assert idx.query_arrow(pa.array([1,None,1,1]),ticks([0,2,None,10])).to_pylist()==[0,None,None,None]
+    with pytest.raises(TypeError):
+        idx.query([1],[1])

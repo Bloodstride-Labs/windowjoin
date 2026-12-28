@@ -7,7 +7,7 @@ from time import perf_counter_ns
 
 import numpy as np
 
-__all__ = ["Index"]
+__all__ = ["Index", "IntervalIndex"]
 __version__ = "0.6.0"
 _EXT = {"win32": ".dll", "darwin": ".dylib"}.get(sys.platform, ".so")
 _lib = C.CDLL(str(Path(__file__).with_name("_windowjoin" + _EXT)))
@@ -297,3 +297,44 @@ class Index:
         for start in range(0, len(groups), size):
             end = start + size
             yield start, self.query(groups[start:end], times[start:end], **options)
+
+class IntervalIndex:
+    """Locate each observation in nonoverlapping [start, end) intervals per group."""
+
+    __slots__ = ("_index", "_ends")
+
+    def __init__(self, groups, starts, ends):
+        g, start, valid, unit = _columns(groups, starts)
+        end, end_valid, end_unit = _column(ends, True)
+        if end_unit != unit:
+            raise TypeError("start and end timestamp units must match")
+        if len(g) != len(end):
+            raise ValueError("one end per start required")
+        if ((valid.size and not valid.all()) or (end_valid is not None and not end_valid.all())
+                or np.any(start >= end)):
+            raise ValueError("history needs complete, positive-length intervals")
+        # Ask the same native index for the next strictly later start in each group.
+        self._index = Index(groups, starts)
+        own = self._index.query(groups, starts, duplicates="first")
+        if not np.array_equal(own, np.arange(len(g))):
+            raise ValueError("duplicate start in a group")
+        following = self._index.query(groups, starts, direction="forward", allow_exact_matches=False)
+        hit = following >= 0
+        if np.any(end[hit] > start[following[hit]]):
+            raise ValueError("overlapping intervals in a group")
+        self._ends = end.copy()
+        self._ends.flags.writeable = False
+
+    def query(self, groups, times):
+        """Return original row positions, using -1 for gaps or missing probes."""
+        positions = self._index.query(groups, times)
+        ticks, _, _ = _column(times, True)
+        hits = np.flatnonzero(positions >= 0)
+        expired = ticks[hits] >= self._ends[positions[hits]]
+        positions[hits[expired]] = -1
+        return positions
+
+    def query_arrow(self, groups, times):
+        import pyarrow as pa
+        positions = self.query(groups, times)
+        return pa.array(positions, mask=positions < 0)

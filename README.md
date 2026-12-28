@@ -260,3 +260,13 @@ print(index.bracket([1, 1], [10, 15], before=4, after=5).tolist())
 ```
 
 Each row holds the original history positions immediately before and after the observation. A missing side is −1. Both tolerance bounds are inclusive in the timestamp unit. Two Blood lookups reuse the index. Exact matches are allowed by default, so a duplicated timestamp may return the last tie on the left and the first on the right. Use allow_exact_matches=False for strict neighbors. The Arrow iterator bracket_batches yields an absolute offset and record batch with nullable previous and following columns. Set size to bound each call.
+
+## Join observations to validity intervals
+
+```python
+from windowjoin import IntervalIndex
+prices = IntervalIndex([1,1], [20,0], [30,10])
+print(prices.query([1,1,1], [8,10,20]).tolist())  # [1, -1, 0]
+```
+
+Each history row is valid from its start up to the exclusive end. Blood checks the next start within each group and looks up each probe. Histories can be unordered but must have complete keys, unique starts and no overlaps within a group. Touching boundaries are allowed. Gaps and missing probes yield −1, or null through query_arrow. Inputs with timestamp units must all use the same unit. Original row positions are preserved.
