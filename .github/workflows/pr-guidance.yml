@@ -1,0 +1,169 @@
+name: Contributor guidance
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, ready_for_review, synchronize]
+  workflow_dispatch:
+
+# The trusted base workflow processes metadata only, including for fork PRs.
+# Never check out the PR or interpolate contributor-controlled text into a step.
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: pr-guidance-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  guidance:
+    if: >-
+      github.repository_owner == 'Bloodstride-Labs' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.pull_request.draft == false &&
+        github.event.pull_request.user.type == 'User' &&
+        github.event.pull_request.user.id != 249720353))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check the disclosure and prior guidance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          """Read GitHub metadata only. Never check out or execute a pull request."""
+          import json
+          import os
+          import re
+          import subprocess
+
+          MARKER = "<!-- bloodstride-pr-guidance-v1 -->"
+          MAINTAINER = 249720353
+          ACK = "I have read and followed the pull request guidance in AGENTS.md."
+
+
+          def prose(text):
+              """Exclude template hints, quoted replies and fenced examples."""
+              fence = ""
+              for raw in re.sub(r"<!--.*?(?:-->|\Z)", "", text or "", flags=re.S).splitlines():
+                  line = raw.strip()
+                  if fence:
+                      if len(line) >= len(fence) and not line.strip(fence[0]):
+                          fence = ""
+                      continue
+                  match = re.match(r"`{3,}|~{3,}", line)
+                  if match:
+                      fence = match[0]
+                  elif not raw.startswith(("    ", "\t")) and not line.startswith(">"):
+                      yield line
+
+
+          def acknowledged(text):
+              for line in prose(text):
+                  if line.lower() == "agents.md reviewed":
+                      return True
+                  if re.sub(r"^[-*+]\s+\[[xX]\]\s+", "", line).lower() == ACK.lower():
+                      return True
+              return False
+
+
+          def eligible(pr):
+              user = pr["user"]
+              if (pr["state"] != "open" or pr.get("draft") or user["type"] != "User"
+                      or user["id"] == MAINTAINER or acknowledged(pr.get("body"))):
+                  return False
+              answers = []
+              for line in prose(pr.get("body")):
+                  match = re.fullmatch(r"AI assistance:\s*(yes|no)", line, re.I)
+                  if match:
+                      answers.append(match[1].lower())
+              return answers == ["yes"]
+
+
+          def covered(items, author):
+              for item in items:
+                  user = item.get("user") or {}
+                  body = item.get("body") or ""
+                  if user.get("login") == "github-actions[bot]" and MARKER in body:
+                      return True
+                  if user.get("id") == author and acknowledged(body):
+                      return True
+                  if (user.get("id") == MAINTAINER or item.get("author_association") in
+                          {"OWNER", "MEMBER", "COLLABORATOR"}) and "agents.md" in body.lower():
+                      return True
+              return False
+
+
+          def github(path, message=None):
+              args = ["gh", "api", path]
+              payload = None
+              if message is not None:
+                  args.extend(["--method", "POST", "--input", "-"])
+                  payload = json.dumps({"body": message})
+              return json.loads(subprocess.check_output(args, input=payload, text=True, encoding="utf-8"))
+
+
+          def process(repo, number, api):
+              pr_path = f"repos/{repo}/pulls/{number}"
+              comments = f"repos/{repo}/issues/{number}/comments"
+              pr = api(pr_path)
+              if not eligible(pr):
+                  return "No reminder needed"
+              for endpoint in (comments, pr_path + "/reviews"):
+                  page = 1
+                  while True:
+                      items = api(f"{endpoint}?per_page=100&page={page}")
+                      if covered(items, pr["user"]["id"]):
+                          return "Already acknowledged or reminded"
+                      if len(items) < 100:
+                          break
+                      page += 1
+              # A queued edit may have changed the disclosure or closed the PR.
+              if not eligible(api(pr_path)):
+                  return "No longer eligible"
+              message = (
+                  f"{MARKER}\n"
+                  "Thanks for contributing and disclosing AI assistance! If you haven’t already, "
+                  f"please read and follow the [pull request guidance in AGENTS.md](https://github.com/{repo}/blob/HEAD/AGENTS.md#pull-requests). "
+                  "Please include the model you used, what it helped with and how you verified the change.\n\n"
+                  "If you’ve already done this, you’re all set. No reply is needed."
+              )
+              api(comments, message)
+              return "Posted one reminder"
+
+
+          def self_test():
+              user = {"login": "contributor", "id": 1, "type": "User"}
+              pr = {"user": user, "state": "open", "body": "## AI disclosure\n\nAI assistance: Yes"}
+              assert eligible(pr)
+              for patch in ({"draft": True}, {"state": "closed"}, {"user": dict(user, id=MAINTAINER)},
+                            {"user": dict(user, type="Bot")}, {"body": None},
+                            {"body": "<!-- AI assistance: Yes -->"}, {"body": "AI assistance: No"},
+                            {"body": "> AI assistance: Yes"}, {"body": "```\nAI assistance: Yes\n```"},
+                            {"body": pr["body"] + "\nAI assistance: No"},
+                            {"body": "- [x] " + ACK + "\n" + pr["body"]}):
+                  assert not eligible(dict(pr, **patch))
+              assert eligible(dict(pr, body="- [ ] " + ACK + "\n" + pr["body"]))
+              log = []
+
+              def fake(path, message=None):
+                  if message:
+                      log.append({"user": {"login": "github-actions[bot]"}, "body": message})
+                      return {}
+                  if "?" not in path:
+                      return pr
+                  return log if "/comments?" in path else []
+
+              assert process("example/repo", 1, fake) == "Posted one reminder"
+              assert process("example/repo", 1, fake) == "Already acknowledged or reminded"
+              assert len(log) == 1
+              assert covered([{"user": user, "body": "AGENTS.md reviewed"}], 1)
+              assert covered([{"user": {"id": MAINTAINER}, "body": "Read AGENTS.md"}], 1)
+              assert not covered([{"user": {"id": 3}, "body": MARKER}], 1)
+              print("Disclosure, acknowledgment and duplicate suppression checks passed")
+
+
+          if __name__ == "__main__":
+              self_test()
+              if os.environ["GITHUB_EVENT_NAME"] == "pull_request_target":
+                  with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as stream:
+                      event = json.load(stream)
+                  print(process(os.environ["GITHUB_REPOSITORY"], int(event["number"]), github))
