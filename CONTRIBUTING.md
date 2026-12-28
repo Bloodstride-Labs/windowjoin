@@ -15,3 +15,7 @@ out of the Python and JavaScript adapters.
 
 Use [issues](https://github.com/Bloodstride-Labs/windowjoin/issues) for bugs
 and requests. Follow [the private process](SECURITY.md) for vulnerabilities.
+
+## Pull request requirements
+
+Use the [PR template](.github/pull_request_template.md) for every change. Include verification results and an explicit AI disclosure even when no AI was used. See the [submission rules](AGENTS.md#pull-requests).
