@@ -1,16 +1,17 @@
 name: Contributor guidance
 on:
-  pull_request_target:
-    types: [opened, edited, reopened, ready_for_review, synchronize]
+  workflow_run:
+    workflows: ["Pull request requirements"]
+    types: [completed]
   workflow_dispatch:
 
-# The trusted base workflow processes metadata only, including for fork PRs.
-# Never check out the PR or interpolate contributor-controlled text into a step.
+# Use only trusted default-branch logic. Never load code, artifacts, or caches
+# from the triggering run. No contributor text enters the shell or a URL.
 permissions:
   pull-requests: write
 
 concurrency:
-  group: pr-guidance-${{ github.event.pull_request.number || github.run_id }}
+  group: pr-guidance-${{ github.event.workflow_run.head_repository.id || github.repository_id }}-${{ github.event.workflow_run.head_branch || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -18,9 +19,8 @@ jobs:
     if: >-
       github.repository_owner == 'Bloodstride-Labs' &&
       (github.event_name == 'workflow_dispatch' ||
-       (github.event.pull_request.draft == false &&
-        github.event.pull_request.user.type == 'User' &&
-        github.event.pull_request.user.id != 249720353))
+       (github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.path == '.github/workflows/pr-description.yml'))
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -101,11 +101,11 @@ jobs:
               return json.loads(subprocess.check_output(args, input=payload, text=True, encoding="utf-8"))
 
 
-          def process(repo, number, api):
+          def process(repo, number, api, run=None):
               pr_path = f"repos/{repo}/pulls/{number}"
               comments = f"repos/{repo}/issues/{number}/comments"
               pr = api(pr_path)
-              if not eligible(pr):
+              if not eligible(pr) or (run and not current(pr, run)):
                   return "No reminder needed"
               for endpoint in (comments, pr_path + "/reviews"):
                   page = 1
@@ -117,7 +117,8 @@ jobs:
                           break
                       page += 1
               # A queued edit may have changed the disclosure or closed the PR.
-              if not eligible(api(pr_path)):
+              latest = api(pr_path)
+              if not eligible(latest) or (run and not current(latest, run)):
                   return "No longer eligible"
               message = (
                   f"{MARKER}\n"
@@ -161,9 +162,55 @@ jobs:
               print("Disclosure, acknowledgment and duplicate suppression checks passed")
 
 
+          def current(pr, run):
+              head = pr.get("head") or {}
+              expected = run.get("head_repository") or {}
+              return (expected.get("id") is not None and (head.get("repo") or {}).get("id") == expected["id"]
+                      and bool(run.get("head_sha")) and head.get("sha") == run["head_sha"]
+                      and bool(run.get("head_branch")) and head.get("ref") == run["head_branch"])
+
+
+          def resolve(repo, run, api):
+              if run.get("event") != "pull_request" or run.get("path") != ".github/workflows/pr-description.yml":
+                  return []
+              numbers = {row["number"] for row in run.get("pull_requests", [])
+                         if isinstance(row.get("number"), int) and row["number"] > 0}
+              if numbers:
+                  return sorted(numbers)
+              # GitHub may supply an empty pull_requests array for a fork. Query the
+              # base repository and compare data locally, without trusting a branch URL.
+              page = 1
+              while True:
+                  rows = api(f"repos/{repo}/pulls?state=open&per_page=100&page={page}")
+                  numbers.update(row["number"] for row in rows if current(row, run))
+                  if len(rows) < 100:
+                      return sorted(numbers)
+                  page += 1
+
+
+          def routing_test():
+              run = {"head_repository": {"id": 10}, "head_sha": "rev", "head_branch": "feature",
+                     "path": ".github/workflows/pr-description.yml", "event": "pull_request"}
+              live = {"number": 22, "head": {"sha": "rev", "ref": "feature", "repo": {"id": 10}}}
+              assert current(live, run)
+              assert not current(live, dict(run, head_sha="prior"))
+              assert not current(live, dict(run, head_repository={"id": 11}))
+              assert not current(live, dict(run, head_branch="elsewhere"))
+              assert resolve("o/r", dict(run, event="push"), None) == []
+              assert resolve("o/r", dict(run, pull_requests=[{"number": 4}]), None) == [4]
+              assert resolve("o/r", run, lambda p: [{}]*100 if p.endswith("=1") else [live]) == [22]
+              print("Workflow routing checks passed")
+
+
           if __name__ == "__main__":
               self_test()
-              if os.environ["GITHUB_EVENT_NAME"] == "pull_request_target":
+              routing_test()
+              if os.environ["GITHUB_EVENT_NAME"] == "workflow_run":
                   with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as stream:
-                      event = json.load(stream)
-                  print(process(os.environ["GITHUB_REPOSITORY"], int(event["number"]), github))
+                      run = json.load(stream)["workflow_run"]
+                  repo = os.environ["GITHUB_REPOSITORY"]
+                  numbers = resolve(repo, run, github)
+                  if not numbers:
+                      print("No matching open revision")
+                  for number in numbers:
+                      print(process(repo, number, github, run))
