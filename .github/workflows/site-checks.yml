@@ -64,7 +64,7 @@ jobs:
           (dest/"vercel.json").write_text(json.dumps(config,indent=2))
           count += 1
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as report:
-              print(f"### Site checks passed\n\nChecked {count} public files. Download the preview to inspect this revision. Production deployment is manual.",file=report)
+              print(f"### Site checks passed\n\nChecked {count} public files. Download the preview to inspect this revision. The personal fork syncs reviewed static files to the production branch.",file=report)
           PY
       - name: Attach verified files for review
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
