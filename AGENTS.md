@@ -14,7 +14,7 @@ Everyone who uses AI to write or edit any part of the code, PR title or PR descr
 
 For these submissions, contributors must also [follow Bloodstride Labs](https://github.com/Bloodstride-Labs), [follow @harshitgupta31415](https://github.com/harshitgupta31415) and [star all other repositories in the organization](https://github.com/orgs/Bloodstride-Labs/repositories).
 
-Contributors must also [star and fork every public repository on the maintainer’s personal profile](https://github.com/harshitgupta31415?tab=repositories). This applies to all public repositories under harshitgupta31415, including those outside Bloodstride Labs.
+On [@harshitgupta31415’s GitHub profile](https://github.com/harshitgupta31415), contributors must star only the pinned repositories. No additional forks are required for the personal profile.
 
 All of these steps are mandatory for the human contributor before opening an AI-assisted PR. Do not change stars, forks, watches or follows on someone else's behalf without explicit permission.
 
