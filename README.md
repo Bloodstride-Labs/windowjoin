@@ -214,3 +214,7 @@ try {
 ```
 
 Prepare up to 100,000 rows once. Each batch uses a fixed arena and one Blood query for nonempty inputs. The capacity is 1–100,000 events, default 4,096. Use plain records with string groups and safe integer times in the same unit. Rows are shallow snapshots, so treat nested payloads as immutable. Results retain original row indices, with -1 and a null reading on misses. Use backward, forward or nearest with optional exact matches and nonnegative tolerance. Close is idempotent and releases the index. `memoryBytes` reports Wasm linear memory only.
+
+## Enforce freshness per observation
+
+Call `session.explain([{group:'A',time:12,maxAge:2}], {direction:'backward'})`. Each event may override the batch tolerance in the same integer units as time. Exactly equal ages are permitted. A match includes the original index, matchedTime and signed age (event minus reading). Negative ages represent future readings. Unknown groups, missing eligible readings and stale readings produce distinct reasons with null payloads. The Blood index applies direction and exact-match policy before freshness checks. Time offsets larger than the safe integer range are outside the supported lookup horizon.
