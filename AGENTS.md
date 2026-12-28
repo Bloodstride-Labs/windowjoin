@@ -2,10 +2,10 @@
 
 ## Pull requests
 
-Every pull request must use the [PR template](.github/pull_request_template.md), including documentation, automation and maintainer changes. Keep its three headings and complete each section. Follow the same format when opening a PR from the CLI.
+Use the [PR template](.github/pull_request_template.md) for all submissions, including CLI and documentation changes.
 
-- **Summary** — Explain the change and its purpose. Link the issue when applicable.
-- **Verification** — Give the commands or manual checks and observed results. State any checks you skipped and why.
-- **AI disclosure** — Explicitly declare whether AI helped with code, tests, documentation, review or the PR text. Use `AI assistance: No` if none was used. Otherwise write `AI assistance: Yes` and describe the assistance and how the work was checked on the following lines. Keep private prompts and credentials out of the PR.
+- **Summary** — Explain the change and link the issue when applicable.
+- **Verification** — Report checks and results. Explain any skipped checks.
+- **AI disclosure** — Required for all authors except harshitgupta31415. Write `AI assistance: No` if no AI was used. Otherwise write `AI assistance: Yes`, then a separate `Model:` line naming every model used and its version when known. Describe what AI helped with and how you checked it. Keep private prompts and credentials out of the PR.
 
-Reviewers must request corrections before merging incomplete descriptions. Passing automation checks the format only. The author remains responsible for the accuracy of the disclosure and the change.
+PRs authored by harshitgupta31415 may omit AI disclosure entirely. A maintainer editing another person's description does not change the author. CI checks format only. Reviewers must request corrections for incomplete descriptions before merging.
