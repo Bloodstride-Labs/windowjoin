@@ -186,6 +186,42 @@ class Index:
         _check(run(*_buffers(*self._data, g, t, valid), d, exact, dup, limit, *_buffers(out)))
         return out
 
+    def bracket(self, groups, times, *, before=None, after=None,
+                allow_exact_matches=True, duplicates="directional"):
+        """Return adjacent history positions with independent time limits."""
+        prior = self.query(groups, times, direction="backward", tolerance=before,
+                           duplicates=duplicates, allow_exact_matches=allow_exact_matches)
+        following = self.query(groups, times, direction="forward", tolerance=after,
+                               duplicates=duplicates, allow_exact_matches=allow_exact_matches)
+        return np.column_stack((prior, following))
+
+    def bracket_batches(self, batches, group, timestamp, *, size=65536,
+                        names=("previous", "following"), **policy):
+        """Append two nullable int64 positions to bounded Arrow probe batches."""
+        import pyarrow as pa
+        size = operator.index(size)
+        if (size < 1 or not isinstance(names, (tuple, list)) or len(names) != 2
+                or not all(isinstance(k, str) and k for k in (group, timestamp, *names))
+                or len(set((group, timestamp, *names))) != 4):
+            raise ValueError("expected a positive size and four distinct names")
+        offset = 0
+        for batch in batches:
+            if not isinstance(batch, pa.RecordBatch):
+                raise TypeError("expected Arrow record batches")
+            fields = batch.schema.names
+            if (fields.count(group) != 1 or fields.count(timestamp) != 1
+                    or any(name in fields for name in names)):
+                raise ValueError("missing, conflicting or ambiguous columns")
+            for start in range(0, batch.num_rows, size):
+                piece = batch.slice(start, size)
+                pairs = self.bracket(piece.column(fields.index(group)),
+                                     piece.column(fields.index(timestamp)), **policy)
+                for i, name in enumerate(names):
+                    values = np.ascontiguousarray(pairs[:, i])
+                    piece = piece.append_column(name, pa.array(values, mask=values < 0))
+                yield offset + start, piece
+            offset += batch.num_rows
+
     def query_arrow(self, groups, times, **options):
         """Return nullable Arrow int64 positions suitable for Arrow take."""
         import pyarrow as pa

@@ -249,3 +249,14 @@ for batch in idx.enrich_batches([events], "sensor", "tick", history, ["value"]):
 ```
 
 Pass the original history in exactly the order used to build the index, including excluded rows. Row counts are checked, but reordered payloads cannot be detected. The Blood lookup produces nullable positions and Arrow takes only selected fields. Missing matches yield null. Set prefix to avoid collisions and size to bound probes per output batch. For an explicit match indicator use query_batches instead.
+
+## Find both neighboring measurements
+
+```python
+from windowjoin import Index
+index = Index([1, 1, 1], [20, 5, 12])
+print(index.bracket([1, 1], [10, 15], before=4, after=5).tolist())
+# [[-1, 2], [2, 0]]
+```
+
+Each row holds the original history positions immediately before and after the observation. A missing side is −1. Both tolerance bounds are inclusive in the timestamp unit. Two Blood lookups reuse the index. Exact matches are allowed by default, so a duplicated timestamp may return the last tie on the left and the first on the right. Use allow_exact_matches=False for strict neighbors. The Arrow iterator bracket_batches yields an absolute offset and record batch with nullable previous and following columns. Set size to bound each call.
