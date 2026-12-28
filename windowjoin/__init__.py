@@ -192,6 +192,29 @@ class Index:
         rows = self.query(groups, times, **options)
         return pa.array(rows, mask=rows < 0)
 
+    def query_batches(self, batches, group, timestamp, *, size=65536,
+                      output="right_index", **options):
+        """Yield (absolute offset, RecordBatch) with nullable original history positions."""
+        import pyarrow as pa
+        size = operator.index(size)
+        if size < 1 or not all(isinstance(key, str) and key for key in (group, timestamp, output)):
+            raise ValueError("expected a positive size and nonempty column names")
+        if len({group, timestamp, output}) != 3:
+            raise ValueError("group, timestamp and output must be distinct")
+        offset = 0
+        for batch in batches:
+            if not isinstance(batch, pa.RecordBatch):
+                raise TypeError("expected an iterable of Arrow RecordBatch instances")
+            names = batch.schema.names
+            if names.count(group) != 1 or names.count(timestamp) != 1 or output in names:
+                raise ValueError("missing, ambiguous or conflicting Arrow field")
+            for first in range(0, batch.num_rows, size):
+                piece = batch.slice(first, size)
+                positions = self.query_arrow(piece.column(names.index(group)),
+                                             piece.column(names.index(timestamp)), **options)
+                yield offset + first, piece.append_column(output, positions)
+            offset += batch.num_rows
+
     def chunks(self, groups, times, *, size=65536, **options):
         """Yield (start, positions) blocks. Only the current slices are converted."""
         size = operator.index(size)
