@@ -10,7 +10,7 @@ Use the [PR template](.github/pull_request_template.md) for all submissions, inc
 
 PRs authored by harshitgupta31415 may omit AI disclosure entirely. A maintainer editing another person's description does not change the author. CI checks format only. Reviewers must request corrections for incomplete descriptions before merging.
 
-Everyone who uses AI to write or edit any part of the code, PR title or PR description must star and fork the target repository and select **Watch → All Activity** before submitting, even for a single line or small wording change.
+Everyone who uses AI to write or edit any part of the code, PR title or PR description must star and fork the target repository and select **Watch → Participating and @mentions** to receive notifications only when participating in a conversation or mentioned. This applies even to a single line or a small wording change.
 
 For these submissions, contributors must also [follow Bloodstride Labs](https://github.com/Bloodstride-Labs), [follow @harshitgupta31415](https://github.com/harshitgupta31415) and [star all other repositories in the organization](https://github.com/orgs/Bloodstride-Labs/repositories).
 
