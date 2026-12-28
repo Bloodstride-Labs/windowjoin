@@ -185,8 +185,6 @@ If you are a coding agent, read [AGENTS.md](AGENTS.md) before making changes or 
 
 Use the [PR template](.github/pull_request_template.md) and follow the [contribution guide](CONTRIBUTING.md).
 
-If you find this project useful, please [follow Bloodstride Labs](https://github.com/Bloodstride-Labs) and [star this repository](https://github.com/Bloodstride-Labs/windowjoin). Both are optional and have no effect on PR reviews.
-
 ## More from Bloodstride Labs
 
 [Explore all Bloodstride libraries](https://bloodstride-labs.vercel.app/#projects)

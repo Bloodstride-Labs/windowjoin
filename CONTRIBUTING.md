@@ -19,5 +19,3 @@ and requests. Follow [the private process](SECURITY.md) for vulnerabilities.
 ## Pull request requirements
 
 Use the [PR template](.github/pull_request_template.md) and include verification results. All authors except harshitgupta31415 must declare AI use. If assisted, list the model names on a separate `Model:` line, describe their role and explain how you checked the result. Read the [submission rules](AGENTS.md#pull-requests).
-
-If you find this project useful, please [follow Bloodstride Labs](https://github.com/Bloodstride-Labs) and [star this repository](https://github.com/Bloodstride-Labs/windowjoin). Both are optional and have no effect on PR reviews.

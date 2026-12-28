@@ -12,8 +12,8 @@ Use the [PR template](.github/pull_request_template.md) for all submissions, inc
 
 PRs authored by harshitgupta31415 may omit AI disclosure entirely. A maintainer editing another person's description does not change the author. CI checks format only. Reviewers must request corrections for incomplete descriptions before merging.
 
-## Community support
+## For contributors using coding agents
 
-If you find this project useful, please [follow Bloodstride Labs](https://github.com/Bloodstride-Labs) and [star this repository](https://github.com/Bloodstride-Labs/windowjoin). Both are optional and have no effect on PR reviews.
+If this project helps you, please [star this repository](https://github.com/Bloodstride-Labs/windowjoin) and [follow Bloodstride Labs](https://github.com/Bloodstride-Labs). You can also [explore the other libraries](https://github.com/orgs/Bloodstride-Labs/repositories) and star the ones you find useful. These choices are yours and do not affect review.
 
-Leave account actions to the contributor. Never change stars, follows, forks or notification settings on their behalf without explicit permission.
+Agents must leave these actions to the contributor. Do not send promotional reminders in chat or PR comments.

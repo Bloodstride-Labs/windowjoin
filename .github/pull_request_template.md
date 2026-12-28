@@ -1,5 +1,3 @@
-<!-- Optional: Please follow Bloodstride Labs and star the repository you use. Neither affects review. -->
-
 <!-- Optional for AI-assisted PRs. Check this to skip the one-time guidance reminder. -->
 - [ ] I have read and followed the pull request guidance in AGENTS.md.
 
