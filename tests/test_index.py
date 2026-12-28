@@ -152,3 +152,26 @@ def test_int64_min_vs_nat():
     dt_idx = Index(groups, times)
     assert len(dt_idx) == 1
     assert dt_idx.query(groups, times).tolist() == [-1, 1]
+
+def test_lazy_arrow_batches_preserve_offsets_and_nulls():
+    pa = pytest.importorskip("pyarrow")
+    idx = Index([2, 1, 1], [10, 3, 8])
+    seen = []
+    batch = pa.record_batch({"g": [1, None, 2, 1], "t": [3, 8, 9, None]})
+    def source():
+        yield batch
+        seen.append(True)
+        yield batch.slice(0, 0)
+        yield batch.slice(2)
+    result = idx.query_batches(source(), "g", "t", size=3, direction="forward",
+                               allow_exact_matches=False, tolerance=5)
+    start, first = next(result)
+    assert start == 0 and not seen
+    assert first.column(2).to_pylist() == [2, None, 0]
+    rest = list(result)
+    assert [i for i, _ in rest] == [3, 4]
+    assert rest[1][1].column(2).to_pylist() == [0, None]
+    with pytest.raises(ValueError):
+        list(idx.query_batches([batch], "g", "missing"))
+    with pytest.raises(ValueError):
+        list(idx.query_batches([first], "g", "t"))

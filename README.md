@@ -220,3 +220,18 @@ Prepare up to 100,000 rows once. Each batch uses a fixed arena and one Blood que
 ## Enforce freshness per observation
 
 Call `session.explain([{group:'A',time:12,maxAge:2}], {direction:'backward'})`. Each event may override the batch tolerance in the same integer units as time. Exactly equal ages are permitted. A match includes the original index, matchedTime and signed age (event minus reading). Negative ages represent future readings. Unknown groups, missing eligible readings and stale readings produce distinct reasons with null payloads. The Blood index applies direction and exact-match policy before freshness checks. Time offsets larger than the safe integer range are outside the supported lookup horizon.
+
+## Join Arrow readers lazily
+
+```python
+from windowjoin import Index
+import pyarrow as pa
+index = Index([2, 1, 1], [10, 3, 8])
+probes = pa.record_batch({"device": [1, None, 2], "tick": [4, 8, 9]})
+for start, batch in index.query_batches([probes], "device", "tick", size=2):
+    print(start, batch.column(2).to_pylist())
+# 0 [1, None]
+# 2 [None]
+```
+
+Pass an Arrow RecordBatchReader or any iterable of record batches. The output appends a nullable int64 right_index suitable for Arrow take. It preserves the original history positions, probe order and absolute input offsets. Empty batches add no output. Select distinct input names and an unused output name. The size limit bounds probes per Blood call. Arrow slices can retain their parent buffers, so also configure the upstream reader’s batch size and consume results incrementally.
