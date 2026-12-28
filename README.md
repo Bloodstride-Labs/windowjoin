@@ -219,7 +219,26 @@ Prepare up to 100,000 rows once. Each batch uses a fixed arena and one Blood que
 
 ## Enforce freshness per observation
 
-Call `session.explain([{group:'A',time:12,maxAge:2}], {direction:'backward'})`. Each event may override the batch tolerance in the same integer units as time. Exactly equal ages are permitted. A match includes the original index, matchedTime and signed age (event minus reading). Negative ages represent future readings. Unknown groups, missing eligible readings and stale readings produce distinct reasons with null payloads. The Blood index applies direction and exact-match policy before freshness checks. Time offsets larger than the safe integer range are outside the supported lookup horizon.
+Each event may override the batch tolerance with its own `maxAge`, in the same integer units as time. `maxAge` replaces `tolerance` for that event rather than combining with it; an event without `maxAge` uses the batch tolerance. Exactly equal ages are permitted. A match includes the original index, matchedTime and signed age (event minus reading). Negative ages represent future readings. Unknown groups, missing eligible readings and stale readings produce distinct reasons with null payloads. The Blood index applies direction and exact-match policy before freshness checks. Time offsets larger than the safe integer range are outside the supported lookup horizon.
+
+```js
+import {prepare} from './node.mjs'
+const session = prepare([{group:'A',time:10,price:42}])
+try {
+  const [fresh, stale] = session.explain([
+    {group:'A',time:12,maxAge:2},
+    {group:'A',time:12,maxAge:1},
+  ], {tolerance:10, direction:'backward'})
+  console.log(fresh.reason, fresh.age, fresh.matchedTime, fresh.reading.price)
+  // matched 2 10 42
+  console.log(stale.reason, stale.index, stale.age)
+  // outside-budget -1 null
+} finally {
+  session.close()
+}
+```
+
+Both events are 2 ticks after the reading at time 10. The first matches exactly at its budget, with signed age 2 (12 minus 10). The second is outside its budget even though the batch tolerance of 10 would allow it.
 
 ## Join Arrow readers lazily
 

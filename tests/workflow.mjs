@@ -50,13 +50,26 @@ import {prepare} from '../node.mjs'
 {
   const db=prepare([{group:'a',time:4},{group:'a',time:4}])
   const probe=(time,maxAge)=>({group:'a',time,maxAge})
-  const results=db.explain([probe(5,1),probe(5,0),probe(3,1),{group:'b',time:1}])
-  assert.deepEqual(results.map(x=>x.reason),['matched','outside-budget','no-eligible-reading','unknown-group'])
-  assert.equal(results[0].index,1)
-  assert.equal(results[0].age,1)
-  assert.equal(db.explain([probe(3,1)],{direction:'forward'})[0].age,-1)
-  assert.equal(db.explain([probe(4,1)],{exact:false})[0].reason,'no-eligible-reading')
-  assert.throws(()=>db.explain([probe(1,-1)]))
-  db.close()
+  try{
+    const results=db.explain([probe(5,1),probe(5,0),probe(3,1),{group:'b',time:1}])
+    assert.deepEqual(results.map(x=>x.reason),['matched','outside-budget','no-eligible-reading','unknown-group'])
+    assert.equal(results[0].index,1)
+    assert.equal(results[0].age,1)
+    assert.equal(db.explain([probe(3,1)],{direction:'forward'})[0].age,-1)
+    assert.equal(db.explain([probe(4,1)],{exact:false})[0].reason,'no-eligible-reading')
+    assert.throws(()=>db.explain([probe(1,-1)]))
+    // Same timestamp, different maxAge: the signed age is 1 (5 minus 4), so
+    // the first event matches exactly at its budget and the second is
+    // outside its budget even with a loose batch tolerance.
+    const [fresh,stale]=db.explain([probe(5,1),probe(5,0)],{tolerance:10})
+    assert.deepEqual(fresh,{event:{group:'a',time:5,maxAge:1},index:1,reading:{group:'a',time:4},matchedTime:4,age:1,reason:'matched'})
+    assert.deepEqual(stale,{event:{group:'a',time:5,maxAge:0},index:-1,reading:null,matchedTime:null,age:null,reason:'outside-budget'})
+    // maxAge replaces the batch tolerance rather than combining with it.
+    assert.equal(db.explain([probe(5,1)],{tolerance:0})[0].reason,'matched')
+    assert.equal(db.explain([{group:'a',time:5}],{tolerance:0})[0].reason,'outside-budget')
+    assert.equal(db.explain([{group:'a',time:5}],{tolerance:1})[0].age,1)
+  }finally{
+    db.close()
+  }
   assert.throws(()=>db.explain([]))
 }
