@@ -17,6 +17,18 @@ symbol or the closest sensor reading for a station. Keep the payload separate
 and gather only what you need. For SQL joins, [Iceblood](https://github.com/nicosuave/iceblood)
 already supports ASOF. See [prior work](docs/PRIOR_ART.md).
 
+## Attach the last known reading to each event
+
+Join a time-ordered or unsorted measurement history to event records by group and timestamp. The Blood index resolves source row IDs. Each result preserves the original event and matched payload, including explicit misses.
+
+~~~sh
+node tools/join.mjs examples/input.json
+~~~
+
+Run from the repository root with Node.js 22 or newer. The result goes to standard output. Redirect it to a new file to use it in another tool. The command accepts regular files up to 8 MiB. Use string group names and safe integer times in one common unit. Choose backward, forward or nearest, set exact to false to skip equal times, and use an inclusive tolerance in ticks. The default tolerance is 9007199254740991 ticks. A miss gives index −1 and a null reading. Each input array is limited to 100,000 records.
+
+Import the named function `run` from `./tools/join.mjs` for programmatic use. See [the workflow tests](tests/workflow.mjs) for input and output examples.
+
 ## Install 0.6.0
 
 Use **64-bit Python 3.10+ and an x86-64-v3 CPU**. The release includes Windows
