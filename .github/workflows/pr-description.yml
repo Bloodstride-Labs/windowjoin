@@ -1,0 +1,40 @@
+name: Pull request requirements
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+permissions: {}
+jobs:
+  description:
+    name: PR description
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Validate the PR template and AI disclosure
+        shell: python
+        run: |
+          import json
+          import os
+          import re
+          import sys
+
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+              body = json.load(event)["pull_request"]["body"] or ""
+          body = re.sub(r"<!--.*?(?:-->|\Z)", "", body, flags=re.S)
+          sections = re.split(r"^##[ \t]+(.+?)[ \t]*$", body.replace("\r", ""), flags=re.M)
+          errors = []
+          if sections[1::2] != ["Summary", "Verification", "AI disclosure"]:
+              errors.append("Use the PR template headings in order: Summary, Verification, AI disclosure.")
+          else:
+              for name, value in zip(sections[1::2], sections[2::2]):
+                  if not value.strip():
+                      errors.append(f"Complete the {name} section.")
+              disclosure = sections[-1].strip().splitlines()
+              if not disclosure or disclosure[0] not in ("AI assistance: Yes", "AI assistance: No"):
+                  errors.append("Start AI disclosure with AI assistance: Yes or AI assistance: No.")
+              elif any(line.strip().lower().startswith("ai assistance:") for line in disclosure[1:]):
+                  errors.append("Provide exactly one AI assistance decision.")
+              elif disclosure[0].endswith("Yes") and not "".join(disclosure[1:]).strip():
+                  errors.append("Describe the AI assistance and how you checked the work.")
+          for error in errors:
+              print("::error::" + error)
+          sys.exit(bool(errors))
