@@ -17,6 +17,13 @@ symbol or the closest sensor reading for a station. Keep the payload separate
 and gather only what you need. For SQL joins, [Iceblood](https://github.com/nicosuave/iceblood)
 already supports ASOF. See [prior work](docs/PRIOR_ART.md).
 
+
+**[Open the workbench · Match events to readings](https://windowjoin.vercel.app/workbench/)**
+
+Attach readings from the same station, inspect the age of each result and see why a probe missed. Use a JSON object with history and events arrays. Each row needs a string group and an integer time in the same unit. Age is event time minus reading time. Limit 1 MiB.
+
+For a local preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory site` from this checkout and open [the local workbench](http://127.0.0.1:8000/workbench/). Run `node tests/workbench.mjs` to exercise the sample and error cases.
+
 ## Attach the last known reading to each event
 
 Join a time-ordered or unsorted measurement history to event records by group and timestamp. The Blood index resolves source row IDs. Each result preserves the original event and matched payload, including explicit misses.
