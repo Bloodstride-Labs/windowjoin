@@ -8,7 +8,13 @@
 
 ## AI disclosure
 
-<!-- Required. Write exactly one of these lines outside this comment.
+<!-- Only PRs authored by harshitgupta31415 may omit this section.
+Choose one answer below and write it outside this comment.
+
 AI assistance: No
+
+Or, if assisted, include all three lines:
 AI assistance: Yes
-For Yes, add a description of the assistance and how the work was checked on the following lines. -->
+Model: List each model used, including the version when known
+Describe what it helped with and how you verified the result.
+Do not include private prompts, credentials or sensitive data. -->

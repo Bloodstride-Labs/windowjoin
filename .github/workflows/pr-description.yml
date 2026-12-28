@@ -18,23 +18,33 @@ jobs:
           import sys
 
           with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
-              body = json.load(event)["pull_request"]["body"] or ""
-          body = re.sub(r"<!--.*?(?:-->|\Z)", "", body, flags=re.S)
+              pr = json.load(event)["pull_request"]
+
+          # An edit by a maintainer must never exempt another author's pull request.
+          owner = pr["user"]["id"] == 249720353 and pr["user"]["login"].lower() == "harshitgupta31415"
+          body = re.sub(r"<!--.*?(?:-->|\Z)", "", pr.get("body") or "", flags=re.S)
           sections = re.split(r"^##[ \t]+(.+?)[ \t]*$", body.replace("\r", ""), flags=re.M)
+          headings = sections[1::2]
           errors = []
-          if sections[1::2] != ["Summary", "Verification", "AI disclosure"]:
-              errors.append("Use the PR template headings in order: Summary, Verification, AI disclosure.")
+          required = ["Summary", "Verification"]
+          if headings != required + ["AI disclosure"] and not (owner and headings == required):
+              errors.append("Keep the template headings in order. Only the repository maintainer may omit AI disclosure.")
           else:
-              for name, value in zip(sections[1::2], sections[2::2]):
+              for name, value in zip(required, sections[2::2]):
                   if not value.strip():
                       errors.append(f"Complete the {name} section.")
-              disclosure = sections[-1].strip().splitlines()
-              if not disclosure or disclosure[0] not in ("AI assistance: Yes", "AI assistance: No"):
-                  errors.append("Start AI disclosure with AI assistance: Yes or AI assistance: No.")
-              elif any(line.strip().lower().startswith("ai assistance:") for line in disclosure[1:]):
-                  errors.append("Provide exactly one AI assistance decision.")
-              elif disclosure[0].endswith("Yes") and not "".join(disclosure[1:]).strip():
-                  errors.append("Describe the AI assistance and how you checked the work.")
+              if not owner:
+                  lines = [s.strip() for s in sections[-1].splitlines() if s.strip()]
+                  if not lines or lines[0] not in ("AI assistance: Yes", "AI assistance: No"):
+                      errors.append("Start AI disclosure with AI assistance: Yes or AI assistance: No.")
+                  elif any(s.lower().startswith("ai assistance:") for s in lines[1:]):
+                      errors.append("Choose exactly one AI assistance answer.")
+                  elif lines[0].endswith("Yes"):
+                      models = [s.partition(":")[2].strip() for s in lines[1:] if s.startswith("Model:")]
+                      if not models or any(not m or m.lower() in {"n/a", "none", "unknown", "model name", "tbd", "-"} or not any(c.isalnum() for c in m) for m in models):
+                          errors.append("Add Model: followed by the model name or names used.")
+                      if not any(not s.startswith("Model:") for s in lines[1:]):
+                          errors.append("Describe the assistance and how you checked the work.")
           for error in errors:
               print("::error::" + error)
           sys.exit(bool(errors))
