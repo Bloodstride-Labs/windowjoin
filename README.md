@@ -235,3 +235,17 @@ for start, batch in index.query_batches([probes], "device", "tick", size=2):
 ```
 
 Pass an Arrow RecordBatchReader or any iterable of record batches. The output appends a nullable int64 right_index suitable for Arrow take. It preserves the original history positions, probe order and absolute input offsets. Empty batches add no output. Select distinct input names and an unused output name. The size limit bounds probes per Blood call. Arrow slices can retain their parent buffers, so also configure the upstream reader’s batch size and consume results incrementally.
+
+## Enrich Arrow probes with history columns
+
+```python
+from windowjoin import Index
+import pyarrow as pa
+history = pa.table({"sensor":[1,1], "tick":[20,10], "value":[8,5]})
+idx = Index(history["sensor"], history["tick"])
+events = pa.record_batch({"sensor":[1,2], "tick":[12,11]})
+for batch in idx.enrich_batches([events], "sensor", "tick", history, ["value"]):
+    print(batch.column(2).to_pylist())  # [5, None]
+```
+
+Pass the original history in exactly the order used to build the index, including excluded rows. Row counts are checked, but reordered payloads cannot be detected. The Blood lookup produces nullable positions and Arrow takes only selected fields. Missing matches yield null. Set prefix to avoid collisions and size to bound probes per output batch. For an explicit match indicator use query_batches instead.

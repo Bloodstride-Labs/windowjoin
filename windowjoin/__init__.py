@@ -215,6 +215,44 @@ class Index:
                 yield offset + first, piece.append_column(output, positions)
             offset += batch.num_rows
 
+    def enrich_batches(self, batches, group, timestamp, history, columns, *,
+                       prefix="right_", size=65536, **options):
+        """Append selected payloads from the original, unsorted history to each probe."""
+        import pyarrow as pa
+        import pyarrow.compute as pc
+        if not isinstance(history, (pa.Table, pa.RecordBatch)) or history.num_rows != self._size:
+            raise ValueError("history must contain every original row in original order")
+        if (not isinstance(columns, (list, tuple)) or not columns or not isinstance(prefix, str)
+                or not all(isinstance(k, str) and k for k in columns)
+                or len(set(columns)) != len(columns)):
+            raise ValueError("expected distinct history columns and a string prefix")
+        size = operator.index(size)
+        if size < 1 or not isinstance(group, str) or not isinstance(timestamp, str) or group == timestamp:
+            raise ValueError("expected a positive size and distinct probe field names")
+        sources = []
+        for key in columns:
+            matches = history.schema.get_all_field_indices(key)
+            if len(matches) != 1:
+                raise ValueError(f"missing or ambiguous history column: {key}")
+            sources.append((prefix + key, history.column(matches[0])))
+        for batch in batches:
+            if not isinstance(batch, pa.RecordBatch):
+                raise TypeError("expected Arrow record batches")
+            if any(batch.schema.names.count(key) != 1 for key in (group, timestamp)):
+                raise ValueError("missing or ambiguous probe field")
+            if any(name in batch.schema.names for name, _ in sources):
+                raise ValueError("output column already exists")
+            for start in range(0, batch.num_rows, size):
+                piece = batch.slice(start, size)
+                positions = self.query_arrow(piece.column(piece.schema.names.index(group)),
+                                             piece.column(piece.schema.names.index(timestamp)), **options)
+                for name, values in sources:
+                    data = pc.take(values, positions)
+                    if isinstance(data, pa.ChunkedArray):
+                        data = data.combine_chunks()
+                    piece = piece.append_column(name, data)
+                yield piece
+
     def chunks(self, groups, times, *, size=65536, **options):
         """Yield (start, positions) blocks. Only the current slices are converted."""
         size = operator.index(size)
