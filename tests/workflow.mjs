@@ -21,3 +21,28 @@ assert.deepEqual(run({history,events,tolerance:2}),[
 ])
 
 console.log('windowjoin workflow checks passed')
+
+import {prepare} from '../node.mjs'
+{
+  const rows=[...history,{group:'A',time:10,value:9}]
+  const session=prepare(rows,{capacity:3})
+  const bytes=session.memoryBytes
+  const probes=[...events.slice(0,2),{group:'A',time:10}]
+  for(const direction of ['backward','forward','nearest'])for(const exact of [true,false]){
+    const options={direction,exact,tolerance:3}
+    assert.deepEqual(session.query(probes,options),run({history:rows,events:probes,...options}))
+  }
+  rows[2].value=13
+  for(let i=0;i<1000;i++)assert.equal(session.query(probes)[0].reading.value,9)
+  assert.equal(session.memoryBytes,bytes)
+  assert.deepEqual(session.query([]),[])
+  assert.throws(()=>session.query([...events,...events]))
+  assert.throws(()=>session.query(probes,{tolerance:-1}))
+  session.close()
+  session.close()
+  assert.equal(session.memoryBytes,0)
+  assert.throws(()=>session.query([]),/closed/)
+  const empty=prepare([])
+  assert.deepEqual(empty.query(events),run({history:[],events}))
+  empty.close()
+}

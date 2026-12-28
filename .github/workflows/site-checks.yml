@@ -16,6 +16,8 @@ jobs:
           persist-credentials: false
       - name: Test the file workflow with the bundled Blood module
         run: node tests/workflow.mjs
+      - name: Verify an offline package installation
+        run: python3 tests/package_check.py
       - name: Test the interactive workbench
         run: node tests/workbench.mjs
       - name: Validate browser assets and prepare a static preview

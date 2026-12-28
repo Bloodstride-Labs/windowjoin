@@ -188,3 +188,29 @@ Everyone who uses AI to write or edit any part of the code, PR title or PR descr
 ## More from Bloodstride Labs
 
 If Windowjoin helps your work, [star the repository](https://github.com/Bloodstride-Labs/windowjoin) to find it again. [Explore the other tools](https://bloodstride-labs.vercel.app/#projects) or [follow Bloodstride Labs](https://github.com/Bloodstride-Labs) for new projects.
+
+## Install a local release candidate
+
+Use Node.js 22+ and npm. From this checkout run `npm pack --ignore-scripts`. In a separate project install the resulting file with `npm install --offline --ignore-scripts /path/to/package.tgz`, replacing the path with the printed tarball name. The package is marked private to prevent accidental publication. No registry release is implied.
+
+~~~js
+import {join} from '@bloodstride-labs/windowjoin'
+console.log(join({history:[{group:'A',time:1}],events:[{group:'A',time:3}]}))
+~~~
+
+The workflow subpath exports run for the file workflow. Use `python tests/package_check.py` for a clean offline installation and consumer check.
+
+## Reuse an index across batches in Node
+
+```js
+import {prepare} from './node.mjs'
+const session = prepare([{group:'A',time:10,price:42}], {capacity:1000})
+try {
+  const [match] = session.query([{group:'A',time:12}], {tolerance:2})
+  console.log(match.index, match.reading.price) // 0 42
+} finally {
+  session.close()
+}
+```
+
+Prepare up to 100,000 rows once. Each batch uses a fixed arena and one Blood query for nonempty inputs. The capacity is 1–100,000 events, default 4,096. Use plain records with string groups and safe integer times in the same unit. Rows are shallow snapshots, so treat nested payloads as immutable. Results retain original row indices, with -1 and a null reading on misses. Use backward, forward or nearest with optional exact matches and nonnegative tolerance. Close is idempotent and releases the index. `memoryBytes` reports Wasm linear memory only.

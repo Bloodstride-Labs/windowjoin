@@ -1,0 +1,25 @@
+{
+  "name": "@bloodstride-labs/windowjoin",
+  "version": "0.6.0-rc.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:Bloodstride-Labs/windowjoin",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./node.mjs",
+    "./workflow": "./tools/join.mjs",
+    "./kernel.wasm": "./site/windowjoin.wasm"
+  },
+  "files": [
+    "site/windowjoin.wasm",
+    "tools/join.mjs",
+    "node.mjs",
+    "LICENSE",
+    "README.md",
+    "site/workbench/bridge.mjs",
+    "site/kernel.mjs"
+  ]
+}
