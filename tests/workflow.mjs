@@ -46,3 +46,17 @@ import {prepare} from '../node.mjs'
   assert.deepEqual(empty.query(events),run({history:[],events}))
   empty.close()
 }
+
+{
+  const db=prepare([{group:'a',time:4},{group:'a',time:4}])
+  const probe=(time,maxAge)=>({group:'a',time,maxAge})
+  const results=db.explain([probe(5,1),probe(5,0),probe(3,1),{group:'b',time:1}])
+  assert.deepEqual(results.map(x=>x.reason),['matched','outside-budget','no-eligible-reading','unknown-group'])
+  assert.equal(results[0].index,1)
+  assert.equal(results[0].age,1)
+  assert.equal(db.explain([probe(3,1)],{direction:'forward'})[0].age,-1)
+  assert.equal(db.explain([probe(4,1)],{exact:false})[0].reason,'no-eligible-reading')
+  assert.throws(()=>db.explain([probe(1,-1)]))
+  db.close()
+  assert.throws(()=>db.explain([]))
+}

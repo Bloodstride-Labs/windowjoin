@@ -78,5 +78,20 @@ export function prepare(history,{capacity=4096}={}) {
       return {event,index,reading:index<0?null:rows[index]}
     })
   }
-  return {query,close,get memoryBytes(){return e?.memory.buffer.byteLength??0}}
+
+  function explain(events,options={}){
+    const {tolerance=Number.MAX_SAFE_INTEGER,...policy}=options
+    const hits=query(events,policy)
+    if(!Number.isSafeInteger(tolerance)||tolerance<0)throw RangeError('Invalid tolerance')
+    return hits.map(({event,index,reading})=>{
+      const budget=event.maxAge===undefined?tolerance:event.maxAge
+      if(!Number.isSafeInteger(budget)||budget<0)throw RangeError('Invalid event maxAge')
+      const miss=reason=>({event,index:-1,reading:null,matchedTime:null,age:null,reason})
+      if(!reading)return miss(groups.has(event.group)?'no-eligible-reading':'unknown-group')
+      const age=event.time-reading.time
+      if(Math.abs(age)>budget)return miss('outside-budget')
+      return {event,index,reading,matchedTime:reading.time,age,reason:'matched'}
+    })
+  }
+  return {query,explain,close,get memoryBytes(){return e?.memory.buffer.byteLength??0}}
 }
