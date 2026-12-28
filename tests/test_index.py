@@ -175,3 +175,21 @@ def test_lazy_arrow_batches_preserve_offsets_and_nulls():
         list(idx.query_batches([batch], "g", "missing"))
     with pytest.raises(ValueError):
         list(idx.query_batches([first], "g", "t"))
+
+def test_enrich_batches_original_payloads():
+    pa = pytest.importorskip("pyarrow")
+    idx = Index(pa.array([1, None, 1, 2]), [8, 7, 2, 3])
+    history = pa.table({"label": pa.chunked_array([["new", "skip"], ["old", None]]),
+                        "price": [10, 0, 4, 1]})
+    batch = pa.record_batch({"g": [1, 1, 2, 9], "t": [4, 9, 3, 5]}).replace_schema_metadata({b"k": b"v"})
+    out = list(idx.enrich_batches([batch], "g", "t", history, ["label", "price"], size=3))
+    assert [b.num_rows for b in out] == [3, 1]
+    assert out[0].schema.metadata == batch.schema.metadata
+    assert pa.Table.from_batches(out)["right_label"].to_pylist() == ["old", "new", None, None]
+    assert pa.Table.from_batches(out)["right_price"].to_pylist() == [4, 10, 1, None]
+    with pytest.raises(ValueError):
+        list(idx.enrich_batches(out, "g", "t", history, ["label"]))
+    with pytest.raises(ValueError):
+        list(idx.enrich_batches([batch], "g", "t", history.slice(1), ["label"]))
+    with pytest.raises(ValueError):
+        list(idx.enrich_batches([batch], "g", "t", history, ["label"], size=0))
