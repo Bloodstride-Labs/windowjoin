@@ -193,3 +193,24 @@ def test_enrich_batches_original_payloads():
         list(idx.enrich_batches([batch], "g", "t", history.slice(1), ["label"]))
     with pytest.raises(ValueError):
         list(idx.enrich_batches([batch], "g", "t", history, ["label"], size=0))
+
+def test_brackets_have_independent_horizons_and_original_positions():
+    idx = Index([1, 1, 1, 1], [10, 3, 10, 20])
+    assert idx.bracket([1, 1, 2], [10, 12, 10], before=2, after=7).tolist() == [
+        [2, 0], [2, -1], [-1, -1]]
+    assert idx.bracket([1], [10], allow_exact_matches=False).tolist() == [[1, 3]]
+    assert idx.bracket([1], [10], duplicates="first").tolist() == [[0, 0]]
+    assert idx.bracket([], []).shape == (0, 2)
+    assert Index([1, 1], [LO, HI]).bracket([1], [0]).tolist() == [[0, 1]]
+
+
+def test_bracket_arrow():
+    pa = pytest.importorskip("pyarrow")
+    probe = pa.record_batch({"g": [1, None, 2], "t": [5, 9, 2]})
+    idx = Index([1, 1], [10, 3])
+    parts = list(idx.bracket_batches([probe, probe.slice(0, 1)], "g", "t", size=2))
+    assert [start for start, _ in parts] == [0, 2, 3]
+    assert parts[0][1].column(2).to_pylist() == [1, None]
+    assert parts[0][1].column(3).to_pylist() == [0, None]
+    with pytest.raises(ValueError):
+        list(idx.bracket_batches([probe], "g", "t", names=("t", "next")))
