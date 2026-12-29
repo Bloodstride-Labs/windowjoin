@@ -34,7 +34,7 @@ export function prepare(history,{capacity=4096}={}) {
   const groups=new Map()
   let rows=history.map(row=>Object.freeze({...row}))
   for(const row of rows)if(!groups.has(row.group))groups.set(row.group,groups.size)
-  const n=rows.length,bytes=8*(5*n+3*capacity)
+  const n=rows.length,bytes=8*(5*n+5*capacity)
   let e=new WebAssembly.Instance(kernel).exports
   const base=e.blood_alloc(bytes,8)
   if(!base)throw RangeError('Cannot allocate lookup arena')
@@ -105,5 +105,41 @@ export function prepare(history,{capacity=4096}={}) {
         afterTicks:next===null?null:next.time-event.time}
     })
   }
-  return {query,explain,brackets,close,get memoryBytes(){return e?.memory.buffer.byteLength??0}}
+  function bounds(windows){
+    if(!e)throw Error('Session closed')
+    if(!Array.isArray(windows)||windows.length>capacity)throw RangeError('Invalid window count')
+    const m=windows.length,span=out+8*capacity
+    const g=view(qg,m),starts=view(qt,m),ends=view(out,m)
+    for(const [i,window] of windows.entries()){
+      const {group,start,end}=window??{}
+      if(typeof group!=='string'||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>end)
+        throw RangeError('Expected a group and ordered integer window endpoints')
+      g[i]=BigInt(groups.get(group)??-1)
+      starts[i]=BigInt(start)
+      ends[i]=BigInt(end)
+    }
+    if(e.wj_ranges(keys,n,ticks,n,qg,m,qt,m,out,m,0,0,span,2*m)!==1)
+      throw Error('Range lookup failed')
+    return view(span,2*m)
+  }
+  function rangeCounts(windows){
+    const pairs=bounds(windows)
+    return Uint32Array.from({length:windows.length},(_,i)=>Number(pairs[2*i+1]-pairs[2*i]))
+  }
+  function ranges(windows,{maxMatches=1000000}={}){
+    if(!Number.isSafeInteger(maxMatches)||maxMatches<0||maxMatches>10000000)
+      throw RangeError('Invalid match budget')
+    const pairs=bounds(windows)
+    let count=0
+    for(let i=0;i<pairs.length;i+=2){
+      count+=Number(pairs[i+1]-pairs[i])
+      if(count>maxMatches)throw RangeError('Exceeded maxMatches')
+    }
+    const source=view(ids,n)
+    return Array.from({length:windows.length},(_,j)=>{
+      const start=Number(pairs[2*j]),end=Number(pairs[2*j+1])
+      return Int32Array.from(source.subarray(start,end),Number)
+    })
+  }
+  return {query,explain,brackets,rangeCounts,ranges,close,get memoryBytes(){return e?.memory.buffer.byteLength??0}}
 }

@@ -1,5 +1,5 @@
 Package {
     name: "windowjoin"
     version: "0.6.0"
-    ffi: Ffi { symbols: ["wj_order", "wj_gather", "wj_query", "wj_packed_size", "wj_pack", "wj_probe", "wj_extended_size", "wj_strategy"] }
+    ffi: Ffi { symbols: ["wj_order", "wj_gather", "wj_query", "wj_packed_size", "wj_pack", "wj_probe", "wj_extended_size", "wj_strategy", "wj_ranges"] }
 }

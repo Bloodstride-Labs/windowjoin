@@ -79,3 +79,26 @@ await import('../examples/first-run.mjs')
   db.close()
   assert.throws(()=>db.brackets(events))
 }
+
+{
+  const rows=Array.from({length:401},(_,i)=>({group:String(i%4),time:i*43%29-14}))
+  const db=prepare(rows)
+  const windows=Array.from({length:240},(_,i)=>({
+    group:String(i%5),start:i%33-16,end:i%33-16+i%11}))
+  const expected=windows.map(w=>rows.map((r,i)=>[r,i]).filter(([r])=>
+    r.group===w.group&&w.start<=r.time&&r.time<w.end).sort(([a],[b])=>a.time-b.time).map(([,i])=>i))
+  const totals=expected.reduce((a,r)=>a+r.length,0)
+  assert.throws(()=>db.ranges(windows,{maxMatches:totals-1}),/maxMatches/)
+  const hits=db.ranges(windows,{maxMatches:totals})
+  assert.deepEqual([...db.rangeCounts(windows)],expected.map(r=>r.length))
+  assert.deepEqual(hits.map(r=>[...r]),expected)
+  assert.throws(()=>db.rangeCounts([{group:'a',start:1,end:0}]))
+  assert.throws(()=>db.ranges([],{maxMatches:-1}))
+  db.close()
+  assert.throws(()=>db.ranges([]))
+  assert.deepEqual(hits.map(r=>[...r]),expected)
+  const empty=prepare([])
+  assert.deepEqual([...empty.rangeCounts(windows)],windows.map(()=>0))
+  empty.close()
+  console.log('240 grouped windows matched the independent scan')
+}

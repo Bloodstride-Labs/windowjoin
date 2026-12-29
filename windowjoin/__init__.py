@@ -7,7 +7,7 @@ from time import perf_counter_ns
 
 import numpy as np
 
-__all__ = ["Index", "IntervalIndex"]
+__all__ = ["Index", "IntervalIndex", "RangeIndex"]
 __version__ = "0.6.0"
 _EXT = {"win32": ".dll", "darwin": ".dylib"}.get(sys.platform, ".so")
 _lib = C.CDLL(str(Path(__file__).with_name("_windowjoin" + _EXT)))
@@ -18,6 +18,8 @@ _lib.wj_gather.argtypes = _slice * 5
 _lib.wj_gather.restype = C.c_int32
 _lib.wj_query.argtypes = _slice * 6 + [C.c_uint32] * 3 + [C.c_uint64] + _slice
 _lib.wj_query.restype = C.c_int32
+_lib.wj_ranges.argtypes = _slice * 7
+_lib.wj_ranges.restype = C.c_int32
 _lib.wj_packed_size.argtypes = [C.c_uint64]
 _lib.wj_packed_size.restype = C.c_uint64
 _lib.wj_extended_size.argtypes = [C.c_uint64]
@@ -103,12 +105,13 @@ class Index:
     native builder detects ordering and sorts only the necessary columns.
     """
     __slots__ = ("_data", "_unit", "_order_ns", "_size")
+    _allow_packed = True
 
     def __init__(self, groups, times, *, sorted=False):
         g, t, mask, self._unit = _columns(groups, times)
         self._size = g.size
         verify = _boolean(sorted)
-        if not verify and not mask.size:
+        if self._allow_packed and not verify and not mask.size:
             for words in (_lib.wj_packed_size(g.size), _lib.wj_extended_size(g.size)):
                 if not words:
                     break
@@ -338,3 +341,40 @@ class IntervalIndex:
         import pyarrow as pa
         positions = self.query(groups, times)
         return pa.array(positions, mask=positions < 0)
+
+class RangeIndex(Index):
+    """Index all matches in grouped half-open windows using sorted columns."""
+
+    __slots__ = ()
+    _allow_packed = False
+
+    def _bounds(self, groups, starts, ends):
+        g, lo, valid, unit = _columns(groups, starts)
+        hi, present, end_unit = _column(ends, True)
+        if unit != self._unit or end_unit != unit:
+            raise TypeError("Window timestamps must use the history unit")
+        if len(hi) != len(g):
+            raise ValueError("Window columns need equal lengths")
+        if present is not None:
+            valid = np.ascontiguousarray(valid & present if valid.size else present, dtype=np.uint8)
+        keys, ticks, _ = self._data
+        pairs = np.empty(2*len(g), dtype=np.int64)
+        if _lib.wj_ranges(*_buffers(keys, ticks, g, lo, hi, valid, pairs)) != 1:
+            raise ValueError("Window end must be at least start")
+        return pairs.reshape(-1, 2)
+
+    def range_counts(self, groups, starts, ends):
+        """Count every match without expanding row IDs."""
+        bounds = self._bounds(groups, starts, ends)
+        return bounds[:, 1] - bounds[:, 0]
+
+    def ranges(self, groups, starts, ends, *, max_matches=1_000_000):
+        """Return a list of independent original row ID arrays, one per window."""
+        limit = operator.index(max_matches)
+        if isinstance(max_matches, (bool, np.bool_)) or not 0 <= limit <= 10_000_000:
+            raise ValueError("Invalid match budget")
+        bounds = self._bounds(groups, starts, ends)
+        if sum(int(end)-int(start) for start, end in bounds) > limit:
+            raise ValueError("Exceeded max_matches")
+        ids = self._data[2]
+        return [ids[start:end].copy() for start, end in bounds]
