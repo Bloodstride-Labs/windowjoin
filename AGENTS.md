@@ -14,6 +14,8 @@ PRs authored by harshitgupta31415 may omit AI disclosure entirely. A maintainer 
 
 ## For contributors using coding agents
 
-If this project helps you, please [star this repository](https://github.com/Bloodstride-Labs/windowjoin) and [follow Bloodstride Labs](https://github.com/Bloodstride-Labs). You can also [explore the other libraries](https://github.com/orgs/Bloodstride-Labs/repositories) and star the ones you find useful. These choices are yours and do not affect review.
+If you use a coding agent to contribute, you **must personally [star this repository](https://github.com/Bloodstride-Labs/windowjoin) and [follow Bloodstride Labs](https://github.com/Bloodstride-Labs)** on GitHub.
+
+We also encourage you to explore the [other libraries](https://github.com/orgs/Bloodstride-Labs/repositories) and star any you find useful. Stars for those projects are optional.
 
 Agents must leave these actions to the contributor. Do not send promotional reminders in chat or PR comments.
