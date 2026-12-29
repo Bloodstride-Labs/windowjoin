@@ -271,3 +271,30 @@ Each history row is valid from its start up to the exclusive end. Blood checks t
 Use <code>prepare(history)</code> once and call <code>session.brackets(events, {before: 30, after: 5})</code>. Both tolerances include the endpoint and use the input time unit. Blood performs two queries on the same index. Each row preserves the event, original left and right row IDs, previous and next records, and beforeTicks and afterTicks. Missing sides use ID −1 and null data.
 
 Status is exact, bracketed, previous-only, next-only or missing. Exact timestamps choose the last duplicate on the left and the first on the right. Set exact to false to exclude all exact matches. Close the session after the last batch. See [the tested example](tests/workflow.mjs).
+
+## Find all rows in a time window
+
+Use these range queries when one as-of match per event would lose information. The snapshot sorts the history once. Each window uses two binary searches in Blood.
+
+~~~python
+from windowjoin import RangeIndex
+index = RangeIndex([1, 1, 1, 2], [5, 3, 3, 1])
+print(index.range_counts([1], [3], [6]))  # [3]
+print(index.ranges([1], [3], [6])[0])     # [1 2 0]
+~~~
+
+~~~js
+import {prepare} from './node.mjs'
+const db = prepare([{group:'a',time:5}, {group:'a',time:3}, {group:'a',time:3}])
+try {
+  const windows = [{group:'a', start:3, end:6}]
+  console.log([...db.rangeCounts(windows)]) // [3]
+  console.log([...db.ranges(windows, {maxMatches:3})[0]]) // [1, 2, 0]
+} finally {
+  db.close()
+}
+~~~
+
+The start is inclusive and the end is exclusive. Original row IDs are returned in time order with stable ties. Empty windows and unknown groups give zero hits. Reversed endpoints are invalid. Python skips masked history and treats missing probe fields as empty windows. Keep timestamp units consistent.
+
+Count first when many windows overlap. The default expansion budget is one million matches, adjustable through max_matches in Python or maxMatches in Node up to ten million. The total counts duplicates across windows. Budget checks run before allocating the ID arrays. Outputs own their data. Native wj_ranges writes two signed int64 positions per window into a separate buffer. Use the sorted group and time arrays returned by wj_gather and slice the ordered row IDs between those positions.

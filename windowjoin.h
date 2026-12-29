@@ -29,6 +29,7 @@ extern int32_t wj_pack(const int64_t *g_ptr, size_t g_len, const int64_t *t_ptr,
 extern uint64_t wj_packed_size(uint64_t n);
 extern int32_t wj_probe(const int64_t *data_ptr, size_t data_len, const int64_t *g_ptr, size_t g_len, const int64_t *t_ptr, size_t t_len, const uint8_t *valid_ptr, size_t valid_len, uint32_t direction, uint32_t exact, uint32_t duplicates, uint64_t tolerance, int64_t *out_ptr, size_t out_len);
 extern int32_t wj_query(const int64_t *keys_ptr, size_t keys_len, const int64_t *ticks_ptr, size_t ticks_len, const int64_t *ids_ptr, size_t ids_len, const int64_t *g_ptr, size_t g_len, const int64_t *t_ptr, size_t t_len, const uint8_t *valid_ptr, size_t valid_len, uint32_t direction, uint32_t exact, uint32_t duplicates, uint64_t tolerance, int64_t *out_ptr, size_t out_len);
+extern int32_t wj_ranges(const int64_t *keys_ptr, size_t keys_len, const int64_t *ticks_ptr, size_t ticks_len, const int64_t *groups_ptr, size_t groups_len, const int64_t *starts_ptr, size_t starts_len, const int64_t *ends_ptr, size_t ends_len, const uint8_t *valid_ptr, size_t valid_len, int64_t *spans_ptr, size_t spans_len);
 extern int32_t wj_strategy(const int64_t *data_ptr, size_t data_len);
 
 /* Embedding runtime: a foreign thread registers its exit hook (its arena is adopted

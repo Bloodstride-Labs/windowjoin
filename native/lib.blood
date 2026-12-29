@@ -165,3 +165,28 @@ pub fn query(keys: [i64], ticks: [i64], ids: [i64], g: [i64], t: [i64],
     }
     1
 }
+
+// Half-open time ranges on the immutable sorted columns produced by gather.
+// Return ordinal pairs so callers can budget a many-to-many join before
+// materializing any original row IDs. Missing probe fields give empty ranges.
+pub fn ranges(keys: [i64], ticks: [i64], groups: [i64], starts: [i64], ends: [i64],
+              valid: [u8], mut spans: [i64]) -> i32 {
+    let n = groups.len
+    if keys.len != ticks.len || n != starts.len || n != ends.len ||
+       (valid.len != 0 && valid.len != n) || n > spans.len/2 { return -1 }
+    for i in 0..n {
+        if (valid.len == 0 || valid[i] != 0) && ends[i] < starts[i] { return -1 }
+    }
+    for i in 0..n {
+        if (valid.len != 0 && valid[i] == 0) || starts[i] == ends[i] {
+            spans[i*2] = 0
+            spans[i*2+1] = 0
+            continue
+        }
+        let left = bound(keys,ticks,groups[i],starts[i],false)
+        let right = bound(keys,ticks,groups[i],ends[i],false)
+        spans[i*2] = left.to_i64()
+        spans[i*2+1] = right.to_i64()
+    }
+    1
+}

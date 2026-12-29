@@ -48,3 +48,9 @@ pub fn export_query(keys: [i64], ticks: [i64], ids: [i64], g: [i64], t: [i64],
                     tolerance: u64, mut out: [i64]) -> i32 {
     query(keys, ticks, ids, g, t, valid, direction, exact, duplicates, tolerance, mut out)
 }
+
+@export("wj_ranges")
+pub fn export_ranges(keys: [i64], ticks: [i64], groups: [i64], starts: [i64], ends: [i64],
+                     valid: [u8], mut spans: [i64]) -> i32 {
+    ranges(keys,ticks,groups,starts,ends,valid,mut spans)
+}
