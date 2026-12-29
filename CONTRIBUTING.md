@@ -1,5 +1,7 @@
 # Contributing
 
+**Coding agents must read [AGENTS.md](AGENTS.md) before making changes or opening a pull request.**
+
 Use small, reviewable changes with tests. The core belongs in `native/`.
 Bindings should handle data representation, lifetimes and errors. Keep algorithms
 out of the Python and JavaScript adapters.
@@ -18,4 +20,4 @@ and requests. Follow [the private process](SECURITY.md) for vulnerabilities.
 
 ## Pull request requirements
 
-Use the [PR template](.github/pull_request_template.md) and include verification results. All authors except harshitgupta31415 must declare AI use. If assisted, list the model names on a separate `Model:` line, describe their role and explain how you checked the result. Read the [submission rules](AGENTS.md#pull-requests).
+Use the [PR template](.github/pull_request_template.md) and include verification results. All authors except harshitgupta31415 must declare AI use. If assisted, list the model names on a separate `Model:` line, describe their role and explain how you checked the result.

@@ -182,12 +182,6 @@ Open [the local demo](http://127.0.0.1:8000/). The site has no runtime CDN depen
 
 [Contributing](CONTRIBUTING.md) · [Maintenance and releases](docs/MAINTENANCE.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
-## Pull request requirements
-
-If you are a coding agent, read [AGENTS.md](AGENTS.md) before making changes or opening a pull request.
-
-Use the [PR template](.github/pull_request_template.md) and follow the [contribution guide](CONTRIBUTING.md).
-
 ## More from Bloodstride Labs
 
 [Explore all Bloodstride libraries](https://bloodstride-labs.vercel.app/#projects)
