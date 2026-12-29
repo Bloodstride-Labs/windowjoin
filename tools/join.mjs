@@ -93,5 +93,17 @@ export function prepare(history,{capacity=4096}={}) {
       return {event,index,reading,matchedTime:reading.time,age,reason:'matched'}
     })
   }
-  return {query,explain,close,get memoryBytes(){return e?.memory.buffer.byteLength??0}}
+  function brackets(events,{before=Number.MAX_SAFE_INTEGER,after=Number.MAX_SAFE_INTEGER,exact=true}={}){
+    const past=query(events,{direction:'backward',tolerance:before,exact})
+    const future=query(events,{direction:'forward',tolerance:after,exact})
+    return past.map(({event,index:left,reading:previous},i)=>{
+      const {index:right,reading:next}=future[i]
+      const status=left<0 ? (right<0?'missing':'next-only') :
+        (right<0?'previous-only':previous.time===next.time?'exact':'bracketed')
+      return {event,status,left,right,previous,next,
+        beforeTicks:previous===null?null:event.time-previous.time,
+        afterTicks:next===null?null:next.time-event.time}
+    })
+  }
+  return {query,explain,brackets,close,get memoryBytes(){return e?.memory.buffer.byteLength??0}}
 }
