@@ -17,6 +17,9 @@ symbol or the closest sensor reading for a station. Keep the payload separate
 and gather only what you need. For SQL joins, [Iceblood](https://github.com/nicosuave/iceblood)
 already supports ASOF. See [prior work](docs/PRIOR_ART.md).
 
+**Try it offline** · [Attach a recent quote to each trade](examples/first-run.mjs) · [Find an open starter task](https://github.com/Bloodstride-Labs/windowjoin/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-linked%3Apr+label%3A%22good+first+issue%22)
+
+Use the last quote for the correct symbol and discard stale values. From this checkout with Node.js 22+, run `node examples/first-run.mjs`. Expect `101, missing, 0`.
 
 **[Open the workbench · Match events to readings](https://windowjoin.vercel.app/workbench/)**
 
