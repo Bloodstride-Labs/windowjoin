@@ -60,3 +60,6 @@ import {prepare} from '../node.mjs'
   db.close()
   assert.throws(()=>db.explain([]))
 }
+
+// Keep the README example executable from a fresh checkout.
+await import('../examples/first-run.mjs')
