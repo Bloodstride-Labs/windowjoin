@@ -265,3 +265,9 @@ print(prices.query([1,1,1], [8,10,20]).tolist())  # [1, -1, 0]
 ```
 
 Each history row is valid from its start up to the exclusive end. Blood checks the next start within each group and looks up each probe. Histories can be unordered but must have complete keys, unique starts and no overlaps within a group. Touching boundaries are allowed. Gaps and missing probes yield −1, or null through query_arrow. Inputs with timestamp units must all use the same unit. Original row positions are preserved.
+
+## Inspect both sides of a timestamp in Node
+
+Use <code>prepare(history)</code> once and call <code>session.brackets(events, {before: 30, after: 5})</code>. Both tolerances include the endpoint and use the input time unit. Blood performs two queries on the same index. Each row preserves the event, original left and right row IDs, previous and next records, and beforeTicks and afterTicks. Missing sides use ID −1 and null data.
+
+Status is exact, bracketed, previous-only, next-only or missing. Exact timestamps choose the last duplicate on the left and the first on the right. Set exact to false to exclude all exact matches. Close the session after the last batch. See [the tested example](tests/workflow.mjs).

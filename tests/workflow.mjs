@@ -63,3 +63,19 @@ import {prepare} from '../node.mjs'
 
 // Keep the README example executable from a fresh checkout.
 await import('../examples/first-run.mjs')
+
+{
+  const rows=[{group:'a',time:8},{group:'a',time:2},{group:'b',time:7},{group:'a',time:2}]
+  const db=prepare(rows)
+  const events=[5,2,1,12].map(time=>({group:'a',time}))
+  events.push({group:'unknown',time:3})
+  const r=db.brackets(events,{before:4,after:3})
+  assert.deepEqual(r.map(x=>[x.left,x.right,x.status]),[
+    [3,0,'bracketed'],[3,1,'exact'],[-1,1,'next-only'],[0,-1,'previous-only'],[-1,-1,'missing']])
+  assert.deepEqual([r[0].beforeTicks,r[0].afterTicks],[3,3])
+  assert.equal(db.brackets(events,{exact:false})[1].right,0)
+  assert.equal(db.brackets(events,{before:2,after:3})[0].status,'next-only')
+  assert.throws(()=>db.brackets(events,{after:-1}))
+  db.close()
+  assert.throws(()=>db.brackets(events))
+}
